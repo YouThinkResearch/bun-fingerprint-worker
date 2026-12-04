@@ -1,27 +1,14 @@
-export { getCacheControlHeaderWithMaxAgeIfLower } from './getCacheControlHeaderWithMaxAgeIfLower'
 export {
   createErrorResponseForIngress,
   createFallbackErrorResponse,
-  ErrorData,
-  FPJSResponse,
-  Notification,
+  type ErrorData,
+  type FPJSResponse,
+  type Notification,
 } from './createErrorResponse'
-export { fetchCacheable } from './fetchCacheable'
-export {
-  addTrafficMonitoringSearchParamsForVisitorIdRequest,
-  addTrafficMonitoringSearchParamsForProCDN,
-} from './addTrafficMonitoring'
+export { addTrafficMonitoringSearchParamsForIngressRequest } from './addTrafficMonitoring'
 export { returnHttpResponse } from './returnHttpResponse'
 export { addProxyIntegrationHeaders, getIPFromHeaders } from './addProxyIntegrationHeaders'
 export { filterCookies } from './cookie'
-export {
-  createRoute,
-  addTrailingWildcard,
-  removeTrailingSlashesAndMultiSlashes,
-  replaceDot,
-  addPathnameMatchBeforeRoute,
-  addEndingTrailingSlashToRoute,
-} from './routing'
-export { getAgentScriptEndpoint, getVisitorIdEndpoint } from './proxyEndpoint'
-export { createResponseWithMaxAge } from './createResponseWithMaxAge'
+export { createRoutePathPrefix, removeTrailingSlashesAndMultiSlashes, stripPrefixPathSegments } from './routing'
+export { getAgentScriptEndpoint, getIngressEndpoint } from './proxyEndpoint'
 export { withoutHopByHopHeaders } from './withoutHopByHopHeaders'
