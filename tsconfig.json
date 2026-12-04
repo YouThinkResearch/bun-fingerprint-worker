@@ -1,26 +1,23 @@
 {
-  "extends": "./node_modules/@fingerprintjs/tsconfig-dx-team/tsconfig.json",
+  "extends": "@fingerprintjs/tsconfig-dx-team/tsconfig.json",
   "compilerOptions": {
-    "outDir": "dist/src",
     "module": "es6",
     "moduleResolution": "node",
     "target": "es2020",
-    "noEmitOnError": true,
-    "strict": true,
-    "esModuleInterop": true,
-    "types": [
-      "@types/bun",
-      "@cloudflare/workers-types",
-      "@types/jest",
-      "node"
-    ]
+    "sourceMap": true,
+    "skipLibCheck": true
   },
-  "files": [
-    "src/index.ts"
-  ],
-  "exclude": [
-    "dist",
-    "node_modules",
-    "**/*.test.ts"
+  "exclude": ["dist", "node_modules"],
+  "files": [],
+  "references": [
+    {
+      "path": "tsconfig.worker.json"
+    },
+    {
+      "path": "tsconfig.tests.json"
+    },
+    {
+      "path": "tsconfig.vite.json"
+    }
   ]
 }

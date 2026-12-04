@@ -1,15 +1,15 @@
-# Contributing to FingerprintJS Pro Cloudflare Worker
+# Contributing to Fingerprint Cloudflare Worker
 
 ## Requirements
 
-- Node 20
-- Typescript 4+
+- Node 24 (for development; the published package supports Node >=16 as specified in `package.json`)
+- Typescript 6+
 - Playwright
-- [Wrangler](https://developers.cloudflare.com/workers/wrangler/install-and-update/) v3+
+- [Wrangler](https://developers.cloudflare.com/workers/wrangler/install-and-update/) v4+
 
 ## Working with code
 
-We prefer using [pnpm](https://pnpm.io/) for installing dependencies and running scripts.
+We prefer using [pnpm](https://pnpm.io/) for installing dependencies and running scripts. `pnpm` version 11.x is required. If you have `corepack` installed, the exact version of `pnpm` used by this repository can be installed with `corepack install`.
 
 The `main` is locked for the push action. 
 
@@ -22,27 +22,31 @@ Create pull requests for the `main` branch.
 ### How to build
 After cloning the repo, run `pnpm install` to install packages.
 
-Run `pnpm build` for creating a build in `dist` folder. After building, `dist/fingerprintjs-pro-cloudflare-worker.esm.js` file is created, and it is used to deploy to CF.
+Run `pnpm build` for creating a build in `dist` folder. The build creates the worker script file, located at `dist/fingerprint_proxy_local_development/index.js`.
 
 ### How to run locally
 
-Install [Wrangler](https://developers.cloudflare.com/workers/get-started/guide/#1-install-wrangler-workers-cli) provided by Cloudflare.
+Running `pnpm install` will install [Wrangler](https://developers.cloudflare.com/workers/wrangler/) from Cloudflare locally.
 
-❗Please use `Wrangler 2` instead of `Wrangler 1`. For more info, please visit [here](https://developers.cloudflare.com/workers/wrangler/compare-v1-v2/).
+After running `pnpm install`, you can run `pnpm dev` to run the worker locally. The local worker will be available at `http://localhost:5173`.
 
-First run `wrangler login`. This will open the browser and ask you to log in to your CF account to authorize Wrangler in your local machine. You can use `wrangler logout` any time to log out.
+By default, the worker will use an `INTEGRATION_PATH_DEPTH=1` and an unset `AGENT_SCRIPT_DOWNLOAD_PATH` and `GET_RESULT_PATH`
+resulting in all routes nested under an arbitrary, single path segment.
 
-Then, you can run `wrangler dev` to run the worker locally. By default, it will run on `http://localhost:8787` and will have the following endpoints:
-- `/cf-worker/agent` for downloading the Pro Agent script (a.k.a `import` url or `scriptUrlPattern`)
-- `/cf-worker/getResult` for getting the result (a.k.a. `endpoint`)
+The available routes are:
+- `/INTEGRATION_PATH/web/v4/API_KEY` for downloading the Fingerprint agent script (a.k.a `import` url)
+- `/INTEGRATION_PATH` for getting the result (a.k.a. `endpoints`)
+- `/INTEGRATION_PATH/status` for getting the status page
+
+where `INTEGRATION_PATH` is a placeholder for any valid path segment.
 
 You can use the worker locally with a client like the example below:
 ```html
 <script>
-  // REPLACE <API_KEY>
-  const fpPromise = import('http://localhost:8787/cf-worker/agent?apiKey=<API_KEY>') 
-    .then(FingerprintJS => FingerprintJS.load({
-      endpoint: 'http://localhost:8787/cf-worker/getResult'
+  // REPLACE API_KEY, INTEGRATION_PATH
+  const fpPromise = import('http://localhost:5173/INTEGRATION_PATH/web/v4/API_KEY') 
+    .then((Fingerprint) => Fingerprint.start({
+      endpoints: 'http://localhost:5173/INTEGRATION_PATH'
     }))
 
   // Get the visitor identifier when you need it.
@@ -50,7 +54,7 @@ You can use the worker locally with a client like the example below:
     .then(fp => fp.get())
     .then(result => {
       // This is the visitor identifier:
-      const visitorId = result.visitorId
+      const visitorId = result.visitor_id
       console.log(visitorId)
     })
 </script>
@@ -82,12 +86,12 @@ Run `pnpm test`.
 
 End-to-end tests are run automatically on every PR. They also run daily on the `main` branch.
 
-End-to-end tests are located in the `test/e2e` folder and run by [playwright](https://github.com/microsoft/playwright) environment. 
+End-to-end tests are located in the `e2e` folder and run by [playwright](https://github.com/microsoft/playwright) environment. 
 The `teste2e.yml` workflow is responsible for deploying a new Cloudflare worker, running end-to-end tests, and cleaning up the worker in the end. `teste2e.yml` works like this:
 1. Check out the current branch (can be any branch).
 2. Bump version according to the input, default to `patch`.
-3. Generate environment variables, such as `WORKER_NAME` and `GET_RESULT_PATH`. Put them inside `wranger.toml`.
-4. Publish the worker using `cloudfare/wrangler-action` to the designated Cloudflare account.
+3. Generate environment variables, such as `WORKER_NAME` and `GET_RESULT_PATH`. Put them inside `e2e-deploy/wrangler.json`.
+4. Publish the worker using `cloudflare/wrangler-action` to the designated Cloudflare account.
 5. Install `playwright`.
 6. Run `pnpm test:e2e` with env variables `test_client_domain`, `worker_version`, `worker_path`, `get_result_path`, and `agent_download_path`.
 7. Delete the published Cloudflare worker from the Cloudflare account.
@@ -97,10 +101,17 @@ Do not forget to delete the worker manually after using the Cloudflare dashboard
 
 If the required environment variables are supplied, `pnpm test:e2e` can be run locally without needing `teste2e.yml`. For example, the command `worker_version=1.2.3 pnpm test:e2e` sets `worker_version` as a temporary env variable on *nix systems.
 
+#### Proxy integration validation tests
+
+The `teste2e.yml` workflow also includes a job to run the test suite from [fingerprintjs/dx-team-mock-for-proxy-integrations-e2e-tests](https://github.com/fingerprintjs/dx-team-mock-for-proxy-integrations-e2e-tests) against a deployed Cloudflare worker.
+
+The job runs the test suite twice: once with the default compatibility date for the Cloudflare worker runtime and once with the current date (the latest compatibility date).
+See the [Cloudflare documentation for compatibility dates](https://developers.cloudflare.com/workers/configuration/compatibility-dates/) for more information.
+
 ### How to release a new version
 
-The workflow `release.yml` is responsible for releasing a new version. Run it on the `main` branch.
+We use [changesets](https://github.com/changesets/changesets) for handling release notes. If there are relevant changes, please add a changeset via `pnpm exec changeset` (run `pnpm install` first).
 
 ### How to keep your worker up-to-date
 
-CF Integration by Fingerprint always uses the latest stable version for the customers, and upgrades customer workers automatically.
+The [Fingerprint Cloudflare Proxy Integration](https://docs.fingerprint.com/docs/cloudflare-integration) always uses the latest stable version of this worker, and upgrades customer workers automatically.

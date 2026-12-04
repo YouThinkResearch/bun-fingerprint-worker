@@ -4,18 +4,18 @@ export function getAgentScriptEndpoint(baseCdnUrl: string, searchParams: URLSear
   const apiKey = searchParams.get('apiKey')
   const apiVersion = searchParams.get('version') || DEFAULT_AGENT_VERSION
 
-  const base = `https://${baseCdnUrl}/v${apiVersion}/${apiKey}`
+  const base = `https://${baseCdnUrl}/web/v${apiVersion}/${apiKey}`
   const loaderVersion = searchParams.get('loaderVersion')
   const lv = loaderVersion ? `/loader_v${loaderVersion}.js` : ''
 
   return `${base}${lv}`
 }
 
-export function getVisitorIdEndpoint(
-  baseIngressUrl: string,
-  searchParams: URLSearchParams,
-  pathSuffix: string | undefined = undefined
-): string {
+export function getIngressEndpoint(baseIngressUrl: string, searchParams: URLSearchParams, targetPath: string): string {
+  if (!targetPath.startsWith('/')) {
+    throw new Error('targetPath must start with /')
+  }
+
   const region = searchParams.get('region') || 'us'
   let prefix = ''
   switch (region) {
@@ -29,9 +29,5 @@ export function getVisitorIdEndpoint(
       prefix = ''
       break
   }
-  let suffix = pathSuffix ?? ''
-  if (suffix.length > 0 && !suffix.startsWith('/')) {
-    suffix = '/' + suffix
-  }
-  return `https://${prefix}${baseIngressUrl}${suffix}`
+  return `https://${prefix}${baseIngressUrl}${targetPath}`
 }

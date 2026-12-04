@@ -1,28 +1,5 @@
-FROM oven/bun:latest AS builder
-
-# Create app directory
+# Bun runs the worker's TypeScript directly (src/index.ts exports a `fetch` handler, which `bun` serves on $PORT).
+FROM oven/bun:1-slim
 WORKDIR /app
-
-# Copy dependency manifests first for better layer caching
-COPY package.json bun.lock ./
-
-# Install all dependencies (including dev) for the build step
-RUN bun install
-
-# Copy the rest of the source code
-COPY . .
-
-# Build the project (outputs to ./dist)
-RUN bun run build
-
-# ──────────────────────────────────────────────────────────
-# Final image – include only dist/fingerprint* artifacts
-FROM oven/bun:slim
-
-WORKDIR /app
-
-# Copy the build artefacts
-COPY --from=builder /app/dist/fingerprint* ./dist/
-
-# Default command (can be overridden) – executes the compiled worker script
-CMD ["bun", "dist/fingerprintjs-pro-cloudflare-worker.esm.js"] 
+COPY src ./src
+CMD ["bun", "--define", "__current_worker_version__=\"1.7.1-bun\"", "src/index.ts"]
